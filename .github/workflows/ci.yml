@@ -27,6 +27,10 @@ jobs:
         run: node --test tools/k9-check.test.mjs
       - name: K9 template check (k9-allowlist.json = the visible, report-only gaps)
         run: node tools/k9-check.mjs
+      - name: Release version tests (node --test, no dependencies)
+        run: node --test tools/release-tag.test.mjs
+      - name: Release version (AppVersion = newest CHANGELOG heading; release-tag.yml tags it on main)
+        run: node tools/release-tag.mjs
 
   test:
     runs-on: windows-latest

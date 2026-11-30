@@ -15,6 +15,8 @@ comments are English only.
   (scenarios: normal, high, expired, offline, empty; `-Compact`, `-Theme dark`, `-Chart days`). Open the PNG and
   look at it.
 - Install locally: `.\install.ps1` (ends with `INSTALL OK`); remove: `.\uninstall.ps1 [-Purge]`.
+- Release: raise `$script:AppVersion` and add the `## x.y.z — date` CHANGELOG entry in the same PR;
+  `node tools/release-tag.mjs` must agree (CI); `.github/workflows/release-tag.yml` then tags `vx.y.z` on main.
 
 ## Constraints
 
