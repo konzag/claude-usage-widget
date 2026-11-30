@@ -112,6 +112,13 @@ powershell -NoProfile -STA -File .\src\ClaudeUsageWidget.ps1 -Snapshot .\out\day
 Layout: `src/UsageCore.psm1` holds all logic (parsing, history math, formatting) and is what the tests cover;
 `src/ClaudeUsageWidget.ps1` is only the WPF window, polling and menu. See [CLAUDE.md](CLAUDE.md) for the rules.
 
+## Releases
+
+A release is a pull request to `main` that raises `$script:AppVersion` in `src/ClaudeUsageWidget.ps1` and adds a
+`## x.y.z — date` entry at the top of `CHANGELOG.md`. CI refuses the two when they disagree
+(`node tools/release-tag.mjs`); after the merge, the workflow `Release tag` creates the tag `vx.y.z` on the merge
+commit, once (it never moves an existing tag). Install a given release: `git checkout v1.1.1`, then `.\install.ps1`.
+
 ## Uninstall / rollback
 
 ```powershell

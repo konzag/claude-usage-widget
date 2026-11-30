@@ -1,0 +1,48 @@
+name: Release tag
+
+# A tag per release (P8, owner GO 2026-11-30). A release is a merge to main that raises `$script:AppVersion` in
+# src/ClaudeUsageWidget.ps1 together with a new `## x.y.z — date` heading in CHANGELOG.md (tools/release-tag.mjs
+# refuses the two when they disagree). This job then creates the tag `v<x.y.z>` on that commit, once: a push that
+# keeps the version, or a re-run, finds the tag and does nothing; an existing tag is never moved. The tag is a
+# lightweight ref made by the workflow token (no GPG signature: the signed commit it points at is the evidence).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # create the one tag ref; nothing else is written
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - name: Version of this commit (script = CHANGELOG)
+        id: v
+        run: node tools/release-tag.mjs --github-output
+
+      - name: Tag v<version> once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          set -euo pipefail
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq ".[] | select(.ref == \"refs/tags/$TAG\") | .object.sha")
+          if [ -n "$existing" ]; then
+            echo "tag $TAG exists (on ${existing:0:7}); nothing to do"
+            exit 0
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA" > /dev/null
+          echo "tagged $TAG on ${GITHUB_SHA:0:7}"
+          echo "### Tagged \`$TAG\` on \`${GITHUB_SHA:0:7}\`" >> "$GITHUB_STEP_SUMMARY"
